@@ -19,11 +19,28 @@ jobs:
 
       - name: Extract ZIP Project
         run: |
+          mkdir -p project
           unzip -o "*.zip" -d project
+
+      - name: Find Android Project
+        run: |
+          echo "Searching for Gradle project..."
+          find project -name gradlew -type f
 
       - name: Build APK
         run: |
-          cd project
+          GRADLE_FILE=$(find project -name gradlew -type f | head -n 1)
+
+          if [ -z "$GRADLE_FILE" ]; then
+            echo "ERROR: gradlew not found"
+            echo "ZIP contents:"
+            find project -maxdepth 4 -type f | head -n 200
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$GRADLE_FILE")
+          cd "$PROJECT_DIR"
+
           chmod +x gradlew
           ./gradlew assembleDebug
 
