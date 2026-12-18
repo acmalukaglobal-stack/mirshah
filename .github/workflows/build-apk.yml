@@ -1,46 +1,29 @@
 name: Build ZM Experiment APK
-
 on:
   workflow_dispatch:
-
+  push:
 jobs:
   build:
-    runs-on: ubuntu-latest
-
+    runs-on: ubuntu-24.04
     steps:
-      - name: Checkout Repository
-        uses: actions/checkout@v4
-
-      - name: Setup JDK
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '17'
-
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
-
-      - name: Install Android SDK
-        run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
-
+          java-version: 17
       - name: Extract ZIP Project
+        run: unzip -q -o ZM_EXPERIMENT_PROMPT_20_1_ICON_POLISH.zip -d project
+      - name: Install SDK packages (SDK is preinstalled on the runner)
         run: |
-          mkdir -p project
-          unzip -o "ZM_EXPERIMENT_PROMPT_20_PREMIUM_UI_FINAL.zip" -d project
-
-      - name: Setup Gradle
-        uses: gradle/actions/setup-gradle@v4
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0"
+      - uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.9'
-
+          gradle-version: 8.9
       - name: Build APK
-        run: |
-          cd project/DeepSeekEditor
-          gradle :app:assembleDebug --no-daemon
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
+        working-directory: project/DeepSeekEditor
+        run: gradle :app:assembleDebug --no-daemon --stacktrace
+      - uses: actions/upload-artifact@v4
         with:
-          name: ZM-Experiment-APK
+          name: app-debug-apk
           path: project/DeepSeekEditor/app/build/outputs/apk/debug/*.apk
